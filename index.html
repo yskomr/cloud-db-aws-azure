@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>クラウドDB実践ガイド — AWS × Azure 比較</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117;--bg2:#151c26;--bg3:#1c2433;--sf:#1e2734;--sf2:#252f3f;
+  --bd:#2a3548;--bd2:#384458;
+  --tx:#c8d0dc;--tx2:#8898ac;--tx3:#586878;--wh:#e8eef4;
+  --aws:#ff9900;--awsBg:rgba(255,153,0,.07);--awsD:#cc7700;
+  --az:#0078d4;--azBg:rgba(0,120,212,.08);--azD:#005a9e;
+  --gn:#3cb878;--gnBg:rgba(60,184,120,.08);
+  --pk:#e06080;--pkBg:rgba(224,96,128,.08);
+  --vl:#9070d8;--vlBg:rgba(144,112,216,.08);
+  --rd:#e04848;--rdBg:rgba(224,72,72,.08);
+  --ok:#3cb878;--ng:#e04848;
+  --r:14px;--rs:8px;
+  --shadow:0 1px 3px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.2);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'M PLUS 1',sans-serif;background:var(--bg);color:var(--tx);line-height:1.85}
+
+.hdr{padding:3rem 2rem;text-align:center;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#0d1117 0%,#151c26 50%,#0d1117 100%)}
+.hdr::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:linear-gradient(90deg,var(--aws) 0%,var(--aws) 50%,var(--az) 50%,var(--az) 100%)}
+.hdr-i{position:relative;z-index:1}
+.hdr-pair{display:inline-flex;align-items:center;gap:.8rem;margin-bottom:.8rem;font-family:'JetBrains Mono',monospace;font-size:.65rem;font-weight:600;letter-spacing:.18em}
+.hdr-pair .a{color:var(--aws)}.hdr-pair .b{color:var(--az)}.hdr-pair .x{color:var(--tx3)}
+.hdr h1{font-size:clamp(1.5rem,3.8vw,2.4rem);font-weight:900;color:var(--wh);margin-bottom:.3rem}
+.hdr p{color:var(--tx2);font-size:.84rem;max-width:580px;margin:0 auto}
+
+.tab-bar{max-width:1100px;margin:0 auto;display:flex;border-bottom:2px solid var(--bd);padding:0 1rem;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tab-btn{flex-shrink:0;padding:.85rem 1.2rem;border:none;background:none;font-family:inherit;font-size:.78rem;font-weight:700;color:var(--tx3);cursor:pointer;transition:all .2s;border-bottom:3px solid transparent;white-space:nowrap}
+.tab-btn:hover{color:var(--tx)}
+.tab-btn.on{color:var(--aws);border-bottom-color:var(--aws)}
+.tab-pane{display:none;animation:fi .35s ease}.tab-pane.on{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.main{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 5rem}
+
+.sec-h{font-size:1.3rem;font-weight:900;color:var(--wh);margin-bottom:.2rem}
+.sec-sub{font-size:.8rem;color:var(--tx3);margin-bottom:1.8rem;padding-bottom:1rem;border-bottom:1px solid var(--bd)}
+
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.3rem}
+.cmp-card{background:var(--sf);border-radius:var(--r);padding:1.4rem 1.5rem;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.cmp-card.aws{border:1px solid rgba(255,153,0,.25)}
+.cmp-card.az{border:1px solid rgba(0,120,212,.25)}
+.cmp-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.cmp-card.aws::before{background:var(--aws)}
+.cmp-card.az::before{background:var(--az)}
+.cmp-h{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem}
+.cmp-logo{font-size:1rem;font-weight:700;font-family:'JetBrains Mono',monospace;letter-spacing:.04em}
+.cmp-card.aws .cmp-logo{color:var(--aws)}.cmp-card.az .cmp-logo{color:var(--az)}
+.cmp-name{font-size:.95rem;font-weight:700;color:var(--wh)}
+.cmp-card p,.cmp-card li{font-size:.8rem;color:var(--tx2);line-height:1.8}
+.cmp-card ul,.cmp-card ol{padding-left:1.1rem;margin:.4rem 0}.cmp-card li{margin-bottom:.15rem}
+.cmp-card strong{color:var(--tx)}
+.cmp-card code{font-family:'JetBrains Mono',monospace;font-size:.74rem;background:rgba(255,255,255,.04);padding:.1rem .35rem;border-radius:3px;color:var(--wh)}
+
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:1.5rem 1.6rem;margin-bottom:1.2rem;box-shadow:var(--shadow)}
+.card-tag{display:inline-block;font-size:.55rem;font-weight:700;letter-spacing:.1em;padding:.15rem .5rem;border-radius:4px;margin-bottom:.4rem}
+.tag-a{background:var(--awsBg);color:var(--aws)}.tag-z{background:var(--azBg);color:var(--az)}
+.tag-g{background:var(--gnBg);color:var(--gn)}.tag-p{background:var(--pkBg);color:var(--pk)}
+.tag-v{background:var(--vlBg);color:var(--vl)}.tag-r{background:var(--rdBg);color:var(--rd)}
+.card h3{font-size:1rem;font-weight:700;color:var(--wh);margin-bottom:.5rem}
+.card p,.card li{font-size:.84rem;color:var(--tx2)}
+.card strong{color:var(--tx)}
+.card ul,.card ol{padding-left:1.2rem;margin:.4rem 0}
+.card code{font-family:'JetBrains Mono',monospace;font-size:.75rem;background:rgba(255,255,255,.04);padding:.1rem .35rem;border-radius:3px;color:var(--wh)}
+
+.tb{width:100%;border-collapse:collapse;margin:.7rem 0;font-size:.78rem}
+.tb th{padding:.5rem .7rem;text-align:left;font-size:.68rem;font-weight:700;letter-spacing:.04em}
+.tb th.use{background:var(--bg3);color:var(--tx)}
+.tb th.a{background:var(--awsD);color:#fff}
+.tb th.z{background:var(--azD);color:#fff}
+.tb td{padding:.45rem .7rem;border-bottom:1px solid var(--bd);font-size:.78rem;color:var(--tx2);vertical-align:top}
+.tb tr:nth-child(even) td{background:var(--bg2)}
+.tb tr:hover td{background:var(--bg3)}
+.tb code{font-family:'JetBrains Mono',monospace;font-size:.72rem;background:rgba(255,255,255,.05);padding:.1rem .3rem;border-radius:3px;color:var(--wh)}
+
+.code{background:#0a0e14;border:1px solid #1a222c;border-radius:var(--rs);padding:.9rem 1.1rem;margin:.7rem 0;font-family:'JetBrains Mono',monospace;font-size:.74rem;line-height:1.85;overflow-x:auto;color:#a8b8c8;position:relative}
+.code::before{content:attr(data-label);position:absolute;top:.3rem;right:.7rem;font-size:.5rem;font-weight:600;color:rgba(168,184,200,.25);letter-spacing:.08em}
+.code .pr{color:#60c060}.code .fl{color:#e0c060}.code .cm{color:#48586a;font-style:italic}
+.code .k{color:#c890e0}.code .s{color:#a0d870}.code .n{color:#f0a070}
+
+.nt{padding:.8rem 1rem;border-radius:var(--rs);margin:.7rem 0;font-size:.8rem;color:var(--tx2);border-left:3px solid;line-height:1.85}
+.nt.na{background:var(--awsBg);border-color:var(--aws)}
+.nt.nz{background:var(--azBg);border-color:var(--az)}
+.nt.ng{background:var(--gnBg);border-color:var(--gn)}
+.nt.np{background:var(--pkBg);border-color:var(--pk)}
+.nt.nr{background:var(--rdBg);border-color:var(--rd)}
+.nt strong{color:var(--wh)}
+
+.steps{counter-reset:step;list-style:none;padding:0;margin:.8rem 0}
+.steps li{counter-increment:step;position:relative;padding:.7rem .8rem .7rem 3rem;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rs);margin-bottom:.4rem;font-size:.83rem;color:var(--tx2)}
+.steps li::before{content:counter(step);position:absolute;left:.7rem;top:50%;transform:translateY(-50%);width:1.6rem;height:1.6rem;background:var(--aws);color:#000;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.78rem}
+.steps.az li::before{background:var(--az);color:#fff}
+
+.qz{background:var(--sf);border:2px solid var(--bd);border-radius:var(--r);padding:1.5rem;margin-bottom:1.1rem;transition:border-color .3s}
+.qz.ok{border-color:var(--ok)}.qz.ng2{border-color:var(--ng)}
+.qz-n{font-family:'JetBrains Mono',monospace;font-size:.62rem;font-weight:600;color:var(--aws);margin-bottom:.4rem}
+.qz-q{font-size:.88rem;font-weight:700;color:var(--wh);margin-bottom:1rem;line-height:1.7}
+.qz-os{display:flex;flex-direction:column;gap:.3rem}
+.qb{width:100%;text-align:left;padding:.6rem 1rem;background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rs);font-family:inherit;font-size:.82rem;color:var(--tx);cursor:pointer;transition:all .15s;line-height:1.6}
+.qb:hover:not(.lk){background:var(--bg3);border-color:var(--bd2)}
+.qb.y{background:var(--gnBg);border-color:var(--ok);color:var(--ok);font-weight:600}
+.qb.x{background:var(--rdBg);border-color:var(--ng);color:var(--ng);text-decoration:line-through;opacity:.5}
+.qb.lk{pointer-events:none}
+.qz-e{display:none;margin-top:.8rem;padding:.8rem 1rem;background:var(--azBg);border-left:3px solid var(--az);border-radius:0 var(--rs) var(--rs) 0;font-size:.8rem;color:var(--tx2);line-height:1.9}
+.qz-e.sh{display:block;animation:fi .3s ease}
+.qz-e strong{color:var(--wh)}
+.qz-e code{font-family:'JetBrains Mono',monospace;background:rgba(255,255,255,.05);padding:.1rem .3rem;border-radius:3px;font-size:.74rem;color:var(--aws)}
+
+.scbar{position:fixed;bottom:0;left:0;right:0;background:var(--sf);border-top:1px solid var(--bd);padding:.5rem 1.5rem;display:flex;align-items:center;justify-content:space-between;z-index:200;font-size:.78rem;transform:translateY(100%);transition:transform .35s}
+.scbar.vis{transform:translateY(0)}
+.scbar .g{color:var(--ok);font-weight:700}.scbar .r{color:var(--ng);font-weight:700}
+.scbar button{padding:.35rem 1rem;background:var(--aws);color:#000;border:none;border-radius:6px;font-family:inherit;font-size:.72rem;font-weight:700;cursor:pointer}
+
+.dt{background:var(--bg2);border:1px solid var(--bd);border-radius:var(--rs);padding:1rem 1.2rem;margin:.7rem 0;font-family:'JetBrains Mono',monospace;font-size:.74rem;line-height:1.9;color:var(--tx);overflow-x:auto;white-space:pre}
+.dt .q{color:var(--aws)}.dt .a{color:var(--gn)}
+
+@media(max-width:760px){.cmp{grid-template-columns:1fr}.main{padding:1.5rem 1rem 4.5rem}.hdr{padding:2rem 1rem}.hdr h1{font-size:1.3rem}.tab-btn{font-size:.7rem;padding:.7rem .8rem}}
+@media(max-width:480px){.tb{display:block;overflow-x:auto}.code{font-size:.68rem}}
+@media(hover:none)and(pointer:coarse){.tab-btn{min-height:44px}.qb{min-height:48px}}
+</style>
+</head>
+<body>
+
+<header class="hdr"><div class="hdr-i">
+  <div class="hdr-pair"><span class="a">AWS</span><span class="x">×</span><span class="b">AZURE</span></div>
+  <h1>クラウドDB 実践ガイド</h1>
+  <p>選定基準・構築手順・運用・セキュリティ・コスト最適化まで、現場で使えるクラウドDB知識を網羅</p>
+</div></header>
+
+<div class="tab-bar">
+  <button class="tab-btn on" data-t="select">🎯 サービス選定</button>
+  <button class="tab-btn" data-t="build">🔨 構築手順</button>
+  <button class="tab-btn" data-t="ops">⚙️ 運用・監視</button>
+  <button class="tab-btn" data-t="sec">🔒 セキュリティ</button>
+  <button class="tab-btn" data-t="cost">💰 コスト最適化</button>
+  <button class="tab-btn" data-t="quiz">📝 練習問題</button>
+</div>
+
+<div class="main">
+
+<!-- 選定 -->
+<div class="tab-pane on" id="t-select">
+<h2 class="sec-h">DBサービスの選定基準</h2>
+<p class="sec-sub">AWS と Azure の主要DBサービスを役割別にマッピング。要件から逆引き</p>
+
+<div class="card"><div class="card-tag tag-g">早見表</div>
+<h3>AWS ⇔ Azure 主要DBサービス対応マップ</h3>
+<table class="tb">
+<tr><th class="use">用途・特徴</th><th class="a">AWS</th><th class="z">Azure</th></tr>
+<tr><td>マネージドRDB（汎用）</td><td><code>Amazon RDS</code></td><td><code>Azure SQL DB</code> / <code>DB for MySQL/PostgreSQL</code></td></tr>
+<tr><td>高性能クラウドネイティブRDB</td><td><code>Amazon Aurora</code></td><td><code>Azure SQL Hyperscale</code></td></tr>
+<tr><td>NoSQL（Key-Value/ドキュメント）</td><td><code>Amazon DynamoDB</code></td><td><code>Azure Cosmos DB</code></td></tr>
+<tr><td>インメモリキャッシュ</td><td><code>Amazon ElastiCache</code></td><td><code>Azure Cache for Redis</code></td></tr>
+<tr><td>データウェアハウス</td><td><code>Amazon Redshift</code></td><td><code>Azure Synapse Analytics</code></td></tr>
+<tr><td>グラフDB</td><td><code>Amazon Neptune</code></td><td><code>Cosmos DB (Gremlin API)</code></td></tr>
+<tr><td>時系列DB</td><td><code>Amazon Timestream</code></td><td><code>Azure Data Explorer</code></td></tr>
+<tr><td>台帳DB</td><td><code>Amazon QLDB</code></td><td><code>Azure SQL Ledger</code></td></tr>
+<tr><td>SQL Server マネージド</td><td><code>RDS for SQL Server</code></td><td><code>Azure SQL Managed Instance</code></td></tr>
+<tr><td>Oracle マネージド</td><td><code>RDS for Oracle</code></td><td><code>Oracle Database@Azure</code></td></tr>
+</table>
+</div>
+
+<div class="card"><div class="card-tag tag-v">フローチャート</div>
+<h3>要件から逆引きする選定フロー</h3>
+<div class="dt"><span class="q">Q1.</span> リレーショナルDBが必要？
+ ├─ Yes → <span class="q">Q2.</span> SQL Server互換が必須？
+ │       ├─ Yes → AWS: <span class="a">RDS for SQL Server</span> / Azure: <span class="a">SQL Managed Instance</span>
+ │       └─ No  → <span class="q">Q3.</span> 高可用性・自動スケール重視？
+ │               ├─ Yes → AWS: <span class="a">Aurora</span> / Azure: <span class="a">SQL DB Hyperscale</span>
+ │               └─ No  → AWS: <span class="a">RDS</span> / Azure: <span class="a">DB for PostgreSQL</span>
+ │
+ └─ No → <span class="q">Q4.</span> どんなデータモデル？
+         ├─ Key-Value/ドキュメント → AWS: <span class="a">DynamoDB</span> / Azure: <span class="a">Cosmos DB</span>
+         ├─ キャッシュ            → AWS: <span class="a">ElastiCache</span> / Azure: <span class="a">Cache for Redis</span>
+         ├─ 大規模分析（OLAP）    → AWS: <span class="a">Redshift</span> / Azure: <span class="a">Synapse</span>
+         ├─ グラフ                → AWS: <span class="a">Neptune</span> / Azure: <span class="a">Cosmos DB Gremlin</span>
+         └─ 時系列                → AWS: <span class="a">Timestream</span> / Azure: <span class="a">Data Explorer</span></div>
+</div>
+
+<div class="cmp">
+  <div class="cmp-card aws">
+    <div class="cmp-h"><span class="cmp-logo">AWS</span><span class="cmp-name">Amazon RDS / Aurora</span></div>
+    <p><strong>RDS</strong>はMySQL, PostgreSQL, MariaDB, Oracle, SQL Server, Db2をマネージドで提供。<strong>Aurora</strong>はAWS独自開発のクラウドネイティブRDBでMySQL/PostgreSQL互換。</p>
+    <ul>
+      <li>RDS: 標準的なRDB、コスト重視</li>
+      <li>Aurora: MySQL最大5倍、PostgreSQL最大3倍の性能</li>
+      <li>Aurora Serverless v2: ACU自動スケール</li>
+      <li>Aurora Global Database: クロスリージョンレプリカ</li>
+    </ul>
+  </div>
+  <div class="cmp-card az">
+    <div class="cmp-h"><span class="cmp-logo">AZURE</span><span class="cmp-name">Azure SQL Database</span></div>
+    <p>SQL Serverベースのマネージドサービス。3つの購入モデル（DTU/vCore/Serverless）と4つのデプロイ形式（Single/Elastic Pool/Managed Instance/SQL Server on VM）。</p>
+    <ul>
+      <li>Single Database: 単一DB、PaaS</li>
+      <li>Elastic Pool: 複数DB間でリソース共有</li>
+      <li>Managed Instance: 既存SQL Server移行向き</li>
+      <li>Hyperscale: 最大100TBの大規模対応</li>
+    </ul>
+  </div>
+</div>
+
+<div class="cmp">
+  <div class="cmp-card aws">
+    <div class="cmp-h"><span class="cmp-logo">AWS</span><span class="cmp-name">DynamoDB</span></div>
+    <p>サーバーレスNoSQLデータベース。ミリ秒応答、無制限スケール、グローバルテーブル対応。</p>
+    <ul>
+      <li>キャパシティ: プロビジョンド / オンデマンド</li>
+      <li>パーティションキー設計が性能のカギ</li>
+      <li>DAX でマイクロ秒キャッシュ</li>
+      <li>Global Tables でマルチリージョン</li>
+    </ul>
+  </div>
+  <div class="cmp-card az">
+    <div class="cmp-h"><span class="cmp-logo">AZURE</span><span class="cmp-name">Cosmos DB</span></div>
+    <p>マルチモデル対応のグローバル分散DB。SQL/MongoDB/Cassandra/Gremlin/Tableの5つのAPIから選択可能。</p>
+    <ul>
+      <li>5種類のAPIをサポート（最大の特徴）</li>
+      <li>5つの整合性レベル（強整合〜結果整合）</li>
+      <li>自動グローバル分散（マルチリージョン書込）</li>
+      <li>RU/s（Request Units）課金</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card"><div class="card-tag tag-r">実務Tips</div>
+<h3>選定時に必ず確認すべき5つのポイント</h3>
+<ol>
+<li><strong>既存システム互換性</strong> — オンプレからのリフト&シフトなら互換性最優先（SQL Server→Managed Instance、Oracle→RDS for Oracle）</li>
+<li><strong>SLA要件</strong> — Aurora 99.99%、DynamoDB 99.999%（グローバル）、Cosmos DB 99.999%</li>
+<li><strong>レイテンシ要件</strong> — ミリ秒レベル必須なら DynamoDB / Cosmos DB、汎用なら RDS / Azure SQL</li>
+<li><strong>スケール要件</strong> — 突発的負荷なら Aurora Serverless / DynamoDB オンデマンド / Cosmos DB Autoscale</li>
+<li><strong>コスト構造</strong> — 24/7常時負荷ならRI/予約割引、不規則ならServerless</li>
+</ol>
+</div>
+</div>
+
+<!-- 構築 -->
+<div class="tab-pane" id="t-build">
+<h2 class="sec-h">構築手順・ハンズオン</h2>
+<p class="sec-sub">本番運用に耐える構成を、AWS / Azure 両方で作る基本フロー</p>
+
+<div class="cmp">
+  <div class="cmp-card aws">
+    <div class="cmp-h"><span class="cmp-logo">AWS</span><span class="cmp-name">RDS PostgreSQL 構築</span></div>
+    <ol class="steps">
+      <li>VPC・サブネット・サブネットグループ作成（複数AZ）</li>
+      <li>セキュリティグループでDBポート(5432)を許可</li>
+      <li>RDSインスタンス作成（Multi-AZ、暗号化有効）</li>
+      <li>パラメータグループ・オプショングループの設定</li>
+      <li>自動バックアップ（保持期間7-35日）を有効化</li>
+      <li>CloudWatchアラーム設定（CPU/接続数/ストレージ）</li>
+    </ol>
+  </div>
+  <div class="cmp-card az">
+    <div class="cmp-h"><span class="cmp-logo">AZURE</span><span class="cmp-name">Database for PostgreSQL 構築</span></div>
+    <ol class="steps az">
+      <li>リソースグループ作成</li>
+      <li>VNet・サブネット作成（DB用にdelegation設定）</li>
+      <li>Flexible Serverを作成（Zone redundant HA有効）</li>
+      <li>Private DNS Zoneでプライベートアクセス設定</li>
+      <li>サーバーパラメータの調整</li>
+      <li>自動バックアップ（最大35日）有効化</li>
+      <li>Azure Monitorでアラート設定</li>
+    </ol>
+  </div>
+</div>
+
+<div class="card"><div class="card-tag tag-a">CLI例</div>
+<h3>AWS CLI で RDS を作成する</h3>
+<div class="code" data-label="AWS CLI">
+<span class="cm"># サブネットグループ作成</span>
+<span class="pr">$</span> aws rds create-db-subnet-group <span class="fl">\</span>
+    <span class="fl">--db-subnet-group-name</span> my-subnet-group <span class="fl">\</span>
+    <span class="fl">--subnet-ids</span> subnet-aaa subnet-bbb <span class="fl">\</span>
+    <span class="fl">--db-subnet-group-description</span> <span class="s">"My subnet group"</span>
+
+<span class="cm"># RDS PostgreSQL インスタンス作成（Multi-AZ）</span>
+<span class="pr">$</span> aws rds create-db-instance <span class="fl">\</span>
+    <span class="fl">--db-instance-identifier</span> mydb <span class="fl">\</span>
+    <span class="fl">--db-instance-class</span> db.t3.medium <span class="fl">\</span>
+    <span class="fl">--engine</span> postgres <span class="fl">\</span>
+    <span class="fl">--engine-version</span> 15.5 <span class="fl">\</span>
+    <span class="fl">--master-username</span> admin <span class="fl">\</span>
+    <span class="fl">--master-user-password</span> SecurePass123! <span class="fl">\</span>
+    <span class="fl">--allocated-storage</span> 100 <span class="fl">\</span>
+    <span class="fl">--storage-encrypted</span> <span class="fl">\</span>
+    <span class="fl">--multi-az</span> <span class="fl">\</span>
+    <span class="fl">--backup-retention-period</span> 7 <span class="fl">\</span>
+    <span class="fl">--db-subnet-group-name</span> my-subnet-group <span class="fl">\</span>
+    <span class="fl">--vpc-security-group-ids</span> sg-xxxxx</div>
+</div>
+
+<div class="card"><div class="card-tag tag-z">CLI例</div>
+<h3>Azure CLI で Database for PostgreSQL を作成する</h3>
+<div class="code" data-label="Azure CLI">
+<span class="cm"># リソースグループ作成</span>
+<span class="pr">$</span> az group create <span class="fl">--name</span> my-rg <span class="fl">--location</span> japaneast
+
+<span class="cm"># Flexible Server 作成（Zone Redundant HA）</span>
+<span class="pr">$</span> az postgres flexible-server create <span class="fl">\</span>
+    <span class="fl">--resource-group</span> my-rg <span class="fl">\</span>
+    <span class="fl">--name</span> my-pg-server <span class="fl">\</span>
+    <span class="fl">--location</span> japaneast <span class="fl">\</span>
+    <span class="fl">--admin-user</span> pgadmin <span class="fl">\</span>
+    <span class="fl">--admin-password</span> SecurePass123! <span class="fl">\</span>
+    <span class="fl">--sku-name</span> Standard_D2ds_v4 <span class="fl">\</span>
+    <span class="fl">--tier</span> GeneralPurpose <span class="fl">\</span>
+    <span class="fl">--storage-size</span> 128 <span class="fl">\</span>
+    <span class="fl">--version</span> 15 <span class="fl">\</span>
+    <span class="fl">--high-availability</span> ZoneRedundant <span class="fl">\</span>
+    <span class="fl">--backup-retention</span> 7
+
+<span class="cm"># DBの作成</span>
+<span class="pr">$</span> az postgres flexible-server db create <span class="fl">\</span>
+    <span class="fl">--resource-group</span> my-rg <span class="fl">\</span>
+    <span class="fl">--server-name</span> my-pg-server <span class="fl">\</span>
+    <span class="fl">--database-name</span> myapp</div>
+</div>
+
+<div class="card"><div class="card-tag tag-p">IaC</div>
+<h3>Infrastructure as Code（IaC）の選択肢</h3>
+<table class="tb">
+<tr><th class="use">ツール</th><th class="a">AWS</th><th class="z">Azure</th></tr>
+<tr><td>クラウド純正</td><td>CloudFormation</td><td>ARM Template / Bicep</td></tr>
+<tr><td>マルチクラウド</td><td colspan="2" style="text-align:center"><strong>Terraform</strong>（実務で最頻出）</td></tr>
+<tr><td>SDK系</td><td>AWS CDK</td><td>Azure SDK / Pulumi</td></tr>
+</table>
+<div class="nt np"><strong>実務Tips：</strong>マルチクラウド対応や AWS/Azure 両方を扱う現場では <strong>Terraform</strong> がデファクト。シングルクラウドなら CloudFormation / Bicep の方が新機能対応が早く、IDEサポートも充実。</div>
+</div>
+
+<div class="card"><div class="card-tag tag-g">Terraform例</div>
+<h3>Terraform で RDS と Azure PostgreSQL を作る</h3>
+<div class="code" data-label="Terraform - AWS RDS">
+<span class="k">resource</span> <span class="s">"aws_db_instance"</span> <span class="s">"main"</span> {
+  identifier             = <span class="s">"myapp-db"</span>
+  engine                 = <span class="s">"postgres"</span>
+  engine_version         = <span class="s">"15.5"</span>
+  instance_class         = <span class="s">"db.t3.medium"</span>
+  allocated_storage      = <span class="n">100</span>
+  storage_encrypted      = <span class="k">true</span>
+  multi_az               = <span class="k">true</span>
+  username               = <span class="s">"admin"</span>
+  password               = <span class="k">var</span>.db_password
+  db_subnet_group_name   = <span class="k">aws_db_subnet_group</span>.main.name
+  vpc_security_group_ids = [<span class="k">aws_security_group</span>.db.id]
+  backup_retention_period = <span class="n">7</span>
+  skip_final_snapshot    = <span class="k">false</span>
+}</div>
+<div class="code" data-label="Terraform - Azure PostgreSQL">
+<span class="k">resource</span> <span class="s">"azurerm_postgresql_flexible_server"</span> <span class="s">"main"</span> {
+  name                = <span class="s">"myapp-pg"</span>
+  resource_group_name = <span class="k">azurerm_resource_group</span>.main.name
+  location            = <span class="s">"japaneast"</span>
+  version             = <span class="s">"15"</span>
+  sku_name            = <span class="s">"GP_Standard_D2ds_v4"</span>
+  storage_mb          = <span class="n">131072</span>
+  administrator_login    = <span class="s">"pgadmin"</span>
+  administrator_password = <span class="k">var</span>.db_password
+  high_availability {
+    mode = <span class="s">"ZoneRedundant"</span>
+  }
+  backup_retention_days = <span class="n">7</span>
+}</div>
+</div>
+</div>
+
+<!-- 運用 -->
+<div class="tab-pane" id="t-ops">
+<h2 class="sec-h">運用・監視・バックアップ</h2>
+<p class="sec-sub">本番DB運用で必須の監視・バックアップ・パッチ管理</p>
+
+<div class="cmp">
+  <div class="cmp-card aws">
+    <div class="cmp-h"><span class="cmp-logo">AWS</span><span class="cmp-name">監視サービス</span></div>
+    <ul>
+      <li><strong>CloudWatch</strong> — メトリクス監視、ログ集約、アラーム</li>
+      <li><strong>CloudWatch Logs</strong> — DBログ（slowlog, errorlog）の集約</li>
+      <li><strong>Performance Insights</strong> — DBパフォーマンスの可視化、待機イベント分析</li>
+      <li><strong>Enhanced Monitoring</strong> — OSレベルメトリクス（プロセス、CPU内訳）</li>
+      <li><strong>RDS Events</strong> — フェイルオーバーやメンテナンスイベント通知</li>
+    </ul>
+  </div>
+  <div class="cmp-card az">
+    <div class="cmp-h"><span class="cmp-logo">AZURE</span><span class="cmp-name">監視サービス</span></div>
+    <ul>
+      <li><strong>Azure Monitor</strong> — 統合監視プラットフォーム</li>
+      <li><strong>Log Analytics</strong> — KQL（Kusto）でログクエリ・分析</li>
+      <li><strong>Application Insights</strong> — APMツール、依存関係の可視化</li>
+      <li><strong>Query Performance Insight</strong> — SQL Database のクエリ分析</li>
+      <li><strong>Azure Advisor</strong> — パフォーマンス・コスト最適化の推奨事項</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card"><div class="card-tag tag-g">必須メトリクス</div>
+<h3>DBで必ず監視すべき5つのメトリクス</h3>
+<table class="tb">
+<tr><th class="use">メトリクス</th><th class="a">AWS RDS</th><th class="z">Azure SQL</th></tr>
+<tr><td>CPU使用率</td><td><code>CPUUtilization</code></td><td><code>cpu_percent</code></td></tr>
+<tr><td>ストレージ空き容量</td><td><code>FreeStorageSpace</code></td><td><code>storage_percent</code></td></tr>
+<tr><td>接続数</td><td><code>DatabaseConnections</code></td><td><code>connection_successful</code></td></tr>
+<tr><td>読み書きレイテンシ</td><td><code>ReadLatency / WriteLatency</code></td><td><code>physical_data_read_percent</code></td></tr>
+<tr><td>レプリケーション遅延</td><td><code>ReplicaLag</code></td><td><code>replica_lag</code></td></tr>
+</table>
+<div class="nt nr"><strong>アラート閾値の目安：</strong>CPU 80%以上、ストレージ空き 20%以下、接続数 max_connections の80%以上、レプリケーション遅延 60秒以上 で警告アラートを設定するのが一般的。</div>
+</div>
+
+<div class="card"><div class="card-tag tag-v">バックアップ戦略</div>
+<h3>3つのバックアップ手法を理解する</h3>
+<table class="tb">
+<tr><th class="use">手法</th><th class="a">AWS</th><th class="z">Azure</th></tr>
+<tr><td>自動バックアップ</td><td>RDS自動バックアップ（最大35日）</td><td>SQL DB 自動バックアップ（最大35日 / LTRで10年）</td></tr>
+<tr><td>手動スナップショット</td><td>DBスナップショット（保持期限なし）</td><td>BACPACエクスポート / DBコピー</td></tr>
+<tr><td>ポイントインタイムリストア</td><td>PITR（保持期間内の任意の秒）</td><td>PITR（保持期間内の任意の秒）</td></tr>
+<tr><td>クロスリージョンバックアップ</td><td>スナップショットコピー / Aurora Global DB</td><td>Geo-redundant backup / Active geo-replication</td></tr>
+</table>
+</div>
+
+<div class="card"><div class="card-tag tag-p">パッチ管理</div>
+<h3>メンテナンスウィンドウとパッチ適用</h3>
+<div class="cmp">
+  <div class="cmp-card aws">
+    <div class="cmp-h"><span class="cmp-logo">AWS</span><span class="cmp-name">RDS メンテナンス</span></div>
+    <p><strong>メンテナンスウィンドウ</strong>を週次30分単位で設定。マイナーバージョン自動アップグレードを有効化推奨。Multi-AZならフェイルオーバーで影響最小化。</p>
+  </div>
+  <div class="cmp-card az">
+    <div class="cmp-h"><span class="cmp-logo">AZURE</span><span class="cmp-name">SQL Database メンテナンス</span></div>
+    <p>System(デフォルト) と <strong>Maintenance Window Custom</strong>（カスタム時間帯）から選択。事前通知（24時間前）を有効化することでアプリ側の準備が可能。</p>
+  </div>
+</div>
+</div>
+
+<div class="card"><div class="card-tag tag-r">運用Tips</div>
+<h3>SES現場でよくあるDB運用トラブルと対処</h3>
+<table class="tb">
+<tr><th class="use">症状</th><th class="use">原因</th><th class="use">対処</th></tr>
+<tr><td>突然のCPU 100%</td><td>スロークエリ、スキャン爆発</td><td>Performance Insights / Query Performance Insight でTop SQL特定</td></tr>
+<tr><td>接続エラー多発</td><td>max_connections超過</td><td>RDS Proxy / Azure SQLの接続プール</td></tr>
+<tr><td>ストレージ枯渇</td><td>ログ肥大化、データ増加</td><td>Storage Auto Scaling 有効化</td></tr>
+<tr><td>レプリケーション遅延</td><td>大量更新、ネットワーク</td><td>バッチ分割、レプリカスペックUP</td></tr>
+<tr><td>デッドロック</td><td>トランザクション設計</td><td>同じ順序でロック取得、トランザクション短縮</td></tr>
+</table>
+</div>
+</div>
+
+<!-- セキュリティ -->
+<div class="tab-pane" id="t-sec">
+<h2 class="sec-h">セキュリティ</h2>
+<p class="sec-sub">クラウドDBのセキュリティ多層防御 — ネットワーク・認証・暗号化・監査</p>
+
+<div class="card"><div class="card-tag tag-g">多層防御</div>
+<h3>セキュリティの4層モデル</h3>
+<table class="tb">
+<tr><th class="use">層</th><th class="a">AWS</th><th class="z">Azure</th></tr>
+<tr><td>① ネットワーク</td><td>VPC + Security Group + NACL</td><td>VNet + NSG + Private Link</td></tr>
+<tr><td>② 認証</td><td>IAM 認証 / DBユーザー / IAM DB Auth</td><td>Microsoft Entra ID 認証 / SQL認証</td></tr>
+<tr><td>③ 暗号化（保存時）</td><td>KMS / AWS Owned / Customer Managed</td><td>TDE / Customer Key</td></tr>
+<tr><td>④ 監査</td><td>CloudTrail / RDS Database Activity Stream</td><td>Azure SQL Auditing / Log Analytics</td></tr>
+</table>
+</div>
+
+<div class="cmp">
+  <div class="cmp-card aws">
+    <div class="cmp-h"><span class="cmp-logo">AWS</span><span class="cmp-name">RDS セキュリティ</span></div>
+    <ul>
+      <li><strong>VPC内に配置</strong> — Public IPは必ず無効化</li>
+      <li><strong>Security Group</strong> — 必要なIP/SGからのみ許可</li>
+      <li><strong>暗号化</strong> — 保存時(KMS) + 転送時(SSL/TLS)</li>
+      <li><strong>IAM DB認証</strong> — 一時トークンでDBログイン</li>
+      <li><strong>Secrets Manager</strong> — DBパスワード自動ローテーション</li>
+      <li><strong>RDS Proxy</strong> — 接続プール + IAM認証</li>
+    </ul>
+  </div>
+  <div class="cmp-card az">
+    <div class="cmp-h"><span class="cmp-logo">AZURE</span><span class="cmp-name">Azure SQL セキュリティ</span></div>
+    <ul>
+      <li><strong>Private Link</strong> — VNet内でのプライベートIP接続</li>
+      <li><strong>Firewall Rules</strong> — IP制限</li>
+      <li><strong>TDE</strong> — デフォルト有効の保存時暗号化</li>
+      <li><strong>Microsoft Entra認証</strong> — ID統合認証</li>
+      <li><strong>Always Encrypted</strong> — クライアント側暗号化</li>
+      <li><strong>Dynamic Data Masking</strong> — 動的マスキング</li>
+      <li><strong>Defender for SQL</strong> — 脅威検出</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card"><div class="card-tag tag-r">必須チェックリスト</div>
+<h3>本番DB セキュリティチェックリスト</h3>
+<ol>
+<li>✅ <strong>パブリックアクセス無効化</strong> — Public IP/エンドポイントを公開しない</li>
+<li>✅ <strong>暗号化の有効化</strong> — 保存時(at-rest) と 転送時(in-transit) 両方</li>
+<li>✅ <strong>強固な認証情報管理</strong> — Secrets Manager / Key Vault で集中管理、ハードコード禁止</li>
+<li>✅ <strong>最小権限の付与</strong> — DBユーザーには必要なテーブル・スキーマだけ権限付与</li>
+<li>✅ <strong>定期的なパスワードローテーション</strong> — 自動ローテーション機能を活用</li>
+<li>✅ <strong>監査ログの有効化</strong> — DB Activity Stream / SQL Auditing をS3/Log Analyticsへ</li>
+<li>✅ <strong>バックアップの暗号化</strong> — スナップショットも必ず暗号化</li>
+<li>✅ <strong>脆弱性スキャン</strong> — Inspector / Defender for SQL で定期診断</li>
+<li>✅ <strong>VPCピアリングや Private Link 活用</strong> — インターネット経由を避ける</li>
+<li>✅ <strong>削除保護有効化</strong> — 誤削除の防止（Deletion Protection）</li>
+</ol>
+</div>
+
+<div class="card"><div class="card-tag tag-v">監査ログ</div>
+<h3>監査ログの取り方</h3>
+<div class="code" data-label="AWS - RDS Database Activity Stream">
+<span class="cm"># Aurora で Activity Stream を有効化</span>
+<span class="pr">$</span> aws rds start-activity-stream <span class="fl">\</span>
+    <span class="fl">--resource-arn</span> arn:aws:rds:ap-northeast-1:xxx:cluster:my-cluster <span class="fl">\</span>
+    <span class="fl">--mode</span> async <span class="fl">\</span>
+    <span class="fl">--kms-key-id</span> alias/aws/rds
+
+<span class="cm"># ストリームは Kinesis Data Stream に出力 → Lambda/S3 へ転送</span></div>
+<div class="code" data-label="Azure - SQL Auditing">
+<span class="cm"># Log Analytics ワークスペースに監査ログを送信</span>
+<span class="pr">$</span> az sql server audit-policy update <span class="fl">\</span>
+    <span class="fl">--resource-group</span> my-rg <span class="fl">\</span>
+    <span class="fl">--name</span> my-sql-server <span class="fl">\</span>
+    <span class="fl">--state</span> Enabled <span class="fl">\</span>
+    <span class="fl">--lats</span> Enabled</div>
+</div>
+</div>
+
+<!-- コスト -->
+<div class="tab-pane" id="t-cost">
+<h2 class="sec-h">コスト最適化</h2>
+<p class="sec-sub">クラウドDBのコスト構造を理解し、無駄を削減する具体策</p>
+
+<div class="card"><div class="card-tag tag-g">課金要素</div>
+<h3>クラウドDBの課金要素</h3>
+<table class="tb">
+<tr><th class="use">要素</th><th class="a">AWS RDS</th><th class="z">Azure SQL</th></tr>
+<tr><td>コンピュート</td><td>インスタンスクラス × 時間</td><td>vCore/DTU × 時間</td></tr>
+<tr><td>ストレージ</td><td>GB × 月（gp3/io1/io2）</td><td>GB × 月</td></tr>
+<tr><td>I/O リクエスト</td><td>io1/io2 はIOPS課金</td><td>vCoreモデルは含まれる</td></tr>
+<tr><td>バックアップストレージ</td><td>DBサイズ超過分</td><td>標準は7日まで無料</td></tr>
+<tr><td>データ転送</td><td>リージョン外への送信</td><td>リージョン外への送信</td></tr>
+</table>
+</div>
+
+<div class="cmp">
+  <div class="cmp-card aws">
+    <div class="cmp-h"><span class="cmp-logo">AWS</span><span class="cmp-name">RDS コスト削減策</span></div>
+    <ul>
+      <li><strong>RI（Reserved Instance）</strong> — 1年/3年契約で最大69%割引</li>
+      <li><strong>Aurora Serverless v2</strong> — ACU自動スケール</li>
+      <li><strong>開発環境停止</strong> — 最大7日間停止可能</li>
+      <li><strong>ストレージ自動スケール</strong> — 必要分だけ拡張</li>
+      <li><strong>gp3 への切替</strong> — gp2 より安価で同等性能</li>
+      <li><strong>不要なスナップショット削除</strong></li>
+    </ul>
+  </div>
+  <div class="cmp-card az">
+    <div class="cmp-h"><span class="cmp-logo">AZURE</span><span class="cmp-name">SQL Database コスト削減策</span></div>
+    <ul>
+      <li><strong>Reserved Capacity</strong> — 1年/3年予約で最大55%割引</li>
+      <li><strong>Azure Hybrid Benefit</strong> — 既存ライセンスで最大55%割引</li>
+      <li><strong>Serverless</strong> — 自動一時停止で無課金期間</li>
+      <li><strong>Elastic Pool</strong> — 複数DB間でリソース共有</li>
+      <li><strong>開発/テスト価格</strong> — 開発環境向けの割引</li>
+      <li><strong>Auto-pause</strong> — 一定時間アクセスなしで自動停止</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card"><div class="card-tag tag-p">実例</div>
+<h3>典型的なコスト削減シナリオ</h3>
+<ol>
+<li><strong>シナリオ1: 24/7 本番DB</strong><br>
+→ <strong>RI/Reserved Capacity 3年</strong>で最大割引適用。Multi-AZ で可用性確保しつつコスト最適化。</li>
+<li><strong>シナリオ2: 開発・検証環境</strong><br>
+→ AWS なら<strong>夜間・週末停止</strong>（cron + Lambdaで自動化）、Azure なら <strong>Serverless + Auto-pause</strong>。</li>
+<li><strong>シナリオ3: 不規則なトラフィック</strong><br>
+→ <strong>Aurora Serverless v2 / Azure SQL Serverless</strong> でコンピュート自動スケール。</li>
+<li><strong>シナリオ4: 大量の同時接続</strong><br>
+→ <strong>RDS Proxy / Azure SQL の接続プール</strong>で接続数を圧縮、インスタンスサイズを抑制。</li>
+<li><strong>シナリオ5: クロスリージョンDR</strong><br>
+→ Active-Active よりも <strong>Pilot Light</strong>（縮小構成 + バックアップ）でコスト削減。</li>
+</ol>
+</div>
+
+<div class="card"><div class="card-tag tag-r">コスト分析ツール</div>
+<h3>定期的にチェックすべきコスト管理ツール</h3>
+<table class="tb">
+<tr><th class="use">用途</th><th class="a">AWS</th><th class="z">Azure</th></tr>
+<tr><td>コスト可視化・分析</td><td>Cost Explorer</td><td>Cost Management + Billing</td></tr>
+<tr><td>予算アラート</td><td>AWS Budgets</td><td>Budgets in Cost Management</td></tr>
+<tr><td>最適化推奨</td><td>Trusted Advisor / Compute Optimizer</td><td>Azure Advisor</td></tr>
+<tr><td>RI/予約購入推奨</td><td>Cost Explorer の推奨事項</td><td>Reservation Recommendations</td></tr>
+<tr><td>タグベース分析</td><td>コスト配分タグ</td><td>Tags + Cost Management</td></tr>
+</table>
+<div class="nt ng"><strong>運用Tips：</strong>毎月の月次レビューで「予想外のコスト増」をチェック。タグ付け（Project, Env, Owner）を徹底することで、どの環境/プロジェクトがコスト要因かが一目でわかります。</div>
+</div>
+</div>
+
+<!-- クイズ -->
+<div class="tab-pane" id="t-quiz">
+<h2 class="sec-h">練習問題</h2>
+<p class="sec-sub">クラウドDBの選定・構築・運用・セキュリティ・コストを20問でチェック</p>
+<div id="qArea"></div>
+</div>
+
+</div>
+
+<div class="scbar" id="scBar">
+  <div><span class="g" id="sC">0</span> 正解 / <span class="r" id="sW">0</span> 不正解 <span id="sP" style="color:var(--tx3);margin-left:.6rem"></span></div>
+  <button onclick="resetQ()">リセット</button>
+</div>
+
+<script>
+document.querySelectorAll('.tab-btn').forEach(b=>{b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.tab-pane').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('t-'+b.dataset.t).classList.add('on');
+  document.getElementById('scBar').style.display=b.dataset.t==='quiz'?'flex':'none';
+  if(b.dataset.t!=='quiz')document.getElementById('scBar').classList.remove('vis');
+  window.scrollTo({top:0,behavior:'smooth'});
+})});
+document.getElementById('scBar').style.display='none';
+
+const Q=[
+{q:"既存のSQL Server オンプレミスシステムを Azure に移行したい。最も互換性が高くアプリケーション変更を最小化できるサービスは？",o:["Azure SQL Database (Single)","Azure SQL Managed Instance","Azure Database for PostgreSQL","Cosmos DB"],a:1,e:"<strong>Managed Instance</strong>は SQL Server とほぼ100%互換で、SQL Agent、CLR、リンクサーバー等の機能もサポート。リフト&シフト移行に最適です。Single Database は機能制限あり。"},
+{q:"AWS で複数のWebサーバーから接続される PostgreSQL DB を構築する。本番要件として「可用性」「自動フェイルオーバー」が必須。最適な構成は？",o:["RDS シングルAZ + リードレプリカ","RDS Multi-AZ（または Aurora）","EC2 上に PostgreSQL を自前構築","DynamoDB"],a:1,e:"<strong>Multi-AZ</strong>は別AZにスタンバイを配置し、障害時に自動フェイルオーバー（60-120秒）。リードレプリカは読み取り負荷分散用で、フェイルオーバーには不向き。Aurora ならさらに高可用性。"},
+{q:"Cosmos DB の最大の特徴は？",o:["SQL Server 互換のRDB","5つのAPI（SQL/MongoDB/Cassandra/Gremlin/Table）をサポートするマルチモデル分散DB","オンプレミス専用","無料で無制限に使える"],a:1,e:"Cosmos DB は5つのAPIから選択でき、用途に応じてドキュメント、グラフ、Key-Value 等を扱えます。グローバル分散・5整合性レベル・ミリ秒応答も特徴。"},
+{q:"AWS RDS の自動バックアップの最大保持期間は？",o:["7日","14日","35日","90日"],a:2,e:"RDS自動バックアップは1〜<strong>35日間</strong>保持可能。これを超える場合は手動スナップショットを取得（保持期限なし）。Azure SQL Database も同じく最大35日（LTRで10年）。"},
+{q:"AWS と Azure 両方の環境を IaC で管理したい場合、最も適したツールは？",o:["CloudFormation","ARM Template","Terraform","Bicep"],a:2,e:"<strong>Terraform</strong>はマルチクラウド対応のIaCツールで、AWS/Azure/GCP/Kubernetes 等を統一した記法で管理できます。CloudFormation はAWS専用、ARM/Bicep はAzure専用。"},
+{q:"DynamoDB のパーティションキー設計で重要なポイントは？",o:["できるだけ単一の値を使う","カーディナリティが高く、アクセスが均等に分散するキーを選ぶ","日付をパーティションキーにする","数値型のみ使用する"],a:1,e:"パーティションキーの値が偏ると<strong>ホットパーティション問題</strong>が発生します。ユーザーIDなどカーディナリティが高いキーで、アクセスが均等に分散する設計が必須です。"},
+{q:"クラウドDBで監視すべき必須メトリクスに含まれないものは？",o:["CPU使用率","ストレージ空き容量","DBインスタンスの色","接続数"],a:2,e:"CPU、ストレージ、接続数、レイテンシ、レプリケーション遅延が主要メトリクスです。閾値（CPU 80%、ストレージ 20%以下等）でアラート設定するのが基本。"},
+{q:"AWS で DB のパスワードを安全に管理する推奨サービスは？",o:["S3 にテキストファイルで保存","AWS Secrets Manager または Systems Manager Parameter Store","EC2 のユーザーデータに記載","環境変数に平文で設定"],a:1,e:"<strong>Secrets Manager</strong>は自動ローテーション対応、<strong>Parameter Store SecureString</strong>はKMS暗号化で保存。Azure の場合は <strong>Azure Key Vault</strong> が同等のサービスです。"},
+{q:"Azure SQL Database のデフォルトで有効になっている保存時暗号化機能は？",o:["TDE（Transparent Data Encryption）","Always Encrypted","Dynamic Data Masking","Row Level Security"],a:0,e:"<strong>TDE</strong>は新規作成のAzure SQL Databaseでデフォルト有効。データファイル、ログファイル、バックアップを透過的に暗号化します。AWS RDSはオプションで有効化が必要。"},
+{q:"24時間365日稼働する本番DBで最もコスト効率が良い購入オプションは？",o:["オンデマンド","スポット","Reserved Instance / Reserved Capacity（3年）","開発価格"],a:2,e:"常時稼働なら<strong>RI/Reserved Capacity の3年契約</strong>が最大割引（AWS最大69%、Azure最大55%）。1年契約や前払い額の選択肢で柔軟性とのバランスを取れます。"},
+{q:"開発環境のRDSインスタンスを夜間・週末に停止してコスト削減したい。AWS RDSの仕様として正しいものは？",o:["停止できない","最大1日まで停止可能","最大7日間停止可能（自動再開）","無期限に停止可能"],a:2,e:"RDSインスタンスは最大<strong>7日間</strong>停止可能で、その後自動的に再開されます。停止中はコンピュート料金が発生せず、ストレージ料金のみ。Azure SQL Serverless なら Auto-pause で同等のコスト削減が可能。"},
+{q:"DBアクセスのレイテンシをマイクロ秒レベルまで高速化したい。AWSでDynamoDBの前段に配置するキャッシュサービスは？",o:["ElastiCache","DAX (DynamoDB Accelerator)","CloudFront","S3"],a:1,e:"<strong>DAX</strong>はDynamoDB専用のフルマネージドインメモリキャッシュで、マイクロ秒レベルのレスポンスを実現。読み取り負荷の高いDynamoDB前段に配置します。汎用キャッシュはElastiCache。"},
+{q:"Azure で プライベートIPアドレスでDBに接続したい場合に使う機能は？",o:["Public Endpoint","Private Link / Private Endpoint","Internet Gateway","NAT Gateway"],a:1,e:"<strong>Private Link</strong>はVNet内でAzure PaaSサービス（SQL Database、Cosmos DB等）にプライベートIPで接続する機能。AWSの<strong>VPC Endpoint (PrivateLink)</strong>に相当します。"},
+{q:"AWS RDS の Multi-AZ と リードレプリカ の違いとして正しいものは？",o:["違いはない","Multi-AZ は可用性向上（同期、自動フェイルオーバー）、リードレプリカは読み取り負荷分散（非同期、手動昇格）","Multi-AZ は読み取り分散にも使える","リードレプリカは自動フェイルオーバーする"],a:1,e:"Multi-AZ＝同期レプリケーション+自動フェイルオーバー（可用性）。リードレプリカ＝非同期+読み取り負荷分散（性能）。混同しがちですが目的が異なります。"},
+{q:"Azure Cosmos DB の課金単位は？",o:["DBインスタンス時間","RU/s（Request Units per second）","クエリ実行回数","データ容量のみ"],a:1,e:"Cosmos DB は<strong>RU/s</strong>でスループットをプロビジョニングし課金されます。読み取り1KB ≒ 1 RU、書き込み1KB ≒ 5 RU の目安。Autoscale モードで自動調整も可能。"},
+{q:"クラウドDBのバックアップ戦略で「PITR（Point-In-Time Recovery）」とは何か？",o:["週次の手動バックアップ","保持期間内の任意の時刻にリストア可能な機能","クロスリージョンバックアップ","スナップショットの圧縮"],a:1,e:"<strong>PITR</strong>は自動バックアップとトランザクションログから、保持期間内の<strong>任意の秒単位</strong>でDBをリストアできる機能。誤削除や論理エラーからの復旧に必須です。"},
+{q:"複数のクラウドリージョンにDBを分散配置する目的として正しくないものは？",o:["DR対策（リージョン障害対応）","ユーザーに近いリージョンで低レイテンシ提供","常にコストが下がる","コンプライアンス（データの地理的配置）"],a:2,e:"マルチリージョンは可用性・パフォーマンス・コンプライアンス目的が主です。<strong>コストは増加</strong>します（複数リージョンでインスタンス稼働＋データ転送料金）。"},
+{q:"接続数の急増でDB接続がエラーになる問題への対策は？",o:["max_connectionsを無制限にする","RDS Proxy / Azure SQL の接続プールを使う","DBインスタンスをシャットダウン","リードレプリカを追加"],a:1,e:"<strong>接続プール</strong>（RDS Proxy / Azure SQL組み込みプール）を使うと、アプリの大量接続をDBの限られた接続にプールできます。Lambda等のサーバーレス環境では特に重要。"},
+{q:"クラウドDBコスト分析でタグ付けが重要な理由は？",o:["タグでデータが暗号化される","プロジェクト/部門/環境ごとにコストを分類追跡でき、責任の所在を明確化できる","タグでパフォーマンスが向上する","タグは課金額を割引く"],a:1,e:"コスト配分タグ（<code>Project, Env, Owner</code>）により、Cost Explorer や Cost Management でプロジェクト単位・チーム単位のコスト可視化と責任明確化が可能。月次レビューで必須の運用です。"},
+{q:"Aurora Serverless v2 の主な特徴は？",o:["無料で使える","ACU単位で自動スケーリングし、不規則なトラフィックパターンに最適","リードレプリカが使えない","マルチAZに対応していない"],a:1,e:"<strong>Aurora Serverless v2</strong>は ACU（Aurora Capacity Unit）で自動スケール。アイドル時は最小ACUまで縮小し、急激なスパイクにも対応。不規則なワークロードのコスト最適化に最適です。"}
+];
+
+function renderQ(){
+  document.getElementById('qArea').innerHTML=Q.map((q,i)=>`
+<div class="qz" id="qz${i}" data-a="${q.a}">
+<div class="qz-n">Q${String(i+1).padStart(2,'0')} / ${Q.length}</div>
+<div class="qz-q">${q.q}</div>
+<div class="qz-os">${q.o.map((o,j)=>`<button class="qb" data-v="${j}">${String.fromCharCode(65+j)}. ${o}</button>`).join('')}</div>
+<div class="qz-e">${q.e}</div></div>`).join('');
+  document.querySelectorAll('.qb').forEach(b=>b.addEventListener('click',handleQ));
+}
+let tc=0,tw=0;
+function handleQ(){
+  const qz=this.closest('.qz');if(qz.dataset.done)return;qz.dataset.done='1';
+  const a=parseInt(qz.dataset.a),s=parseInt(this.dataset.v);
+  qz.querySelectorAll('.qb').forEach(b=>{b.classList.add('lk');if(parseInt(b.dataset.v)===a)b.classList.add('y')});
+  if(s!==a){this.classList.add('x');qz.classList.add('ng2');tw++}else{qz.classList.add('ok');tc++}
+  qz.querySelector('.qz-e').classList.add('sh');
+  document.getElementById('sC').textContent=tc;document.getElementById('sW').textContent=tw;
+  const t=tc+tw;document.getElementById('sP').textContent=`(${t?Math.round(tc/t*100):0}%)`;
+  document.getElementById('scBar').classList.add('vis');
+}
+function resetQ(){tc=0;tw=0;document.getElementById('scBar').classList.remove('vis');renderQ()}
+renderQ();
+</script>
+</body>
+</html>
